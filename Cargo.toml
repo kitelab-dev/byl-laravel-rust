@@ -1,0 +1,43 @@
+[package]
+name = "byl-laravel"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Byl (byl.mn) payments, checkouts and subscription billing for Laravel for Rust"
+repository = "https://github.com/kitelab-dev/byl-laravel-rust"
+homepage = "https://byl.mn"
+documentation = "https://docs.rs/byl-laravel"
+readme = "README.md"
+keywords = ["byl", "payments", "billing", "subscriptions", "laravel"]
+categories = ["api-bindings", "web-programming"]
+include = ["src/**", "database/**", "tests/**", "build.rs", "Cargo.toml", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+# The framework's database layer needs a driver to build on its own; the application's choice is
+# unified with this one. Use `default-features = false` with another driver if MySQL isn't yours.
+default = ["database-mysql"]
+database-mysql = ["laravel-rust/database-mysql"]
+database-postgres = ["laravel-rust/database-postgres"]
+database-sqlite = ["laravel-rust/database-sqlite"]
+# Fakes, factories and signed webhooks for the tests of an application that uses the crate.
+testing = []
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database"] }
+async-trait = "0.1"
+hex = "0.4"
+hmac = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+tracing = "0.1"
+
+[dev-dependencies]
+byl-laravel = { path = ".", features = ["testing"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
+tokio = { version = "1", features = ["macros"] }

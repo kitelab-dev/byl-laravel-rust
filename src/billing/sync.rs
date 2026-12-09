@@ -161,7 +161,7 @@ pub struct SyncSubscription {
 }
 
 #[job(
-    name = "byl_laravel::billing::SyncSubscription",
+    name = "laravel_byl::billing::SyncSubscription",
     tries = 5,
     backoff = [10.seconds(), 1.minutes(), 5.minutes(), 30.minutes()]
 )]

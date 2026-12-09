@@ -1,6 +1,6 @@
-use byl_laravel::data::{Checkout, Invoice, Subscription};
-use byl_laravel::enums::{CheckoutStatus, SubscriptionStatus};
-use byl_laravel::testing::factories;
+use laravel_byl::data::{Checkout, Invoice, Subscription};
+use laravel_byl::enums::{CheckoutStatus, SubscriptionStatus};
+use laravel_byl::testing::factories;
 use serde_json::json;
 
 #[test]

@@ -1,11 +1,11 @@
 mod common;
 
-use byl_laravel::data::Subscription;
-use byl_laravel::enums::{InvoiceStatus, PaymentMethodType, SubscriptionStatus};
-use byl_laravel::testing::{self, factories};
-use byl_laravel::{Byl, Error, NewCustomer, SubscriptionFilters};
 use laravel::http::client;
 use laravel::testing::prelude::*;
+use laravel_byl::data::Subscription;
+use laravel_byl::enums::{InvoiceStatus, PaymentMethodType, SubscriptionStatus};
+use laravel_byl::testing::{self, factories};
+use laravel_byl::{Byl, Error, NewCustomer, SubscriptionFilters};
 use serde_json::json;
 
 #[laravel::test(app = common::create)]
@@ -125,7 +125,7 @@ async fn checkouts_from_the_builder(_app: Application) -> laravel::Result<()> {
         .add_price(17, 1)
         .add_price_data(15000.0, "Shoes", 2, None)
         .discount(1000.0, "Welcome")
-        .custom_field(byl_laravel::CustomField::dropdown("Size", ["S", "M"]).key("size"))
+        .custom_field(laravel_byl::CustomField::dropdown("Size", ["S", "M"]).key("size"))
         .customer(12)
         .subscription(4)
         .create()

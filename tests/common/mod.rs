@@ -1,12 +1,12 @@
 #![allow(dead_code)]
 
-use byl_laravel::BylServiceProvider;
-use byl_laravel::billing::{Billable, BillableKey, BillableResolver, Payer};
-use byl_laravel::http::subscribed;
 use laravel::Application;
 use laravel::container::Registrar;
 use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 use laravel::http::Request;
+use laravel_byl::BylServiceProvider;
+use laravel_byl::billing::{Billable, BillableKey, BillableResolver, Payer};
+use laravel_byl::http::subscribed;
 
 /// A payer of the test application. References are `payer_{id}`; ids from 900 are deleted payers.
 pub struct Account {
@@ -77,7 +77,7 @@ async fn page() -> &'static str {
 
 /// An application with Byl configured, its payers resolved by [`Accounts`].
 pub fn configure() -> ApplicationBuilder {
-    unconfigured().with_envs(byl_laravel::testing::ENV)
+    unconfigured().with_envs(laravel_byl::testing::ENV)
 }
 
 /// An application without Byl's settings.

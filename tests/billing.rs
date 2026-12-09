@@ -1,12 +1,12 @@
 mod common;
 
-use byl_laravel::billing::{self, Billable, Subscription};
-use byl_laravel::enums::SubscriptionStatus;
-use byl_laravel::testing::{self, factories};
-use byl_laravel::{PriceRef, data};
 use common::Account;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+use laravel_byl::billing::{self, Billable, Subscription};
+use laravel_byl::enums::SubscriptionStatus;
+use laravel_byl::testing::{self, factories};
+use laravel_byl::{PriceRef, data};
 use serde_json::{Value, json};
 
 fn remote(value: Value) -> data::Subscription {

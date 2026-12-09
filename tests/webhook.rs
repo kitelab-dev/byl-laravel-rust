@@ -1,13 +1,13 @@
 mod common;
 
-use byl_laravel::billing::{Billable, SyncSubscription};
-use byl_laravel::enums::WebhookEventType;
-use byl_laravel::events::{InvoicePaid, ProductStockLow, SubscriptionUpdated, WebhookReceived};
-use byl_laravel::testing::{self, FakeWebhook, factories};
-use byl_laravel::webhook::{sign, verify};
 use common::Account;
 use laravel::testing::prelude::*;
 use laravel::{event, queue};
+use laravel_byl::billing::{Billable, SyncSubscription};
+use laravel_byl::enums::WebhookEventType;
+use laravel_byl::events::{InvoicePaid, ProductStockLow, SubscriptionUpdated, WebhookReceived};
+use laravel_byl::testing::{self, FakeWebhook, factories};
+use laravel_byl::webhook::{sign, verify};
 use serde_json::json;
 
 #[test]

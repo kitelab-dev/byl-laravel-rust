@@ -92,7 +92,7 @@ impl Checkouts<'_> {
     /// A fluent builder for the checkout's body:
     ///
     /// ```no_run
-    /// # async fn example(byl: &byl_laravel::Byl) -> byl_laravel::Result<()> {
+    /// # async fn example(byl: &laravel_byl::Byl) -> laravel_byl::Result<()> {
     /// let checkout = byl
     ///     .checkouts()
     ///     .builder()

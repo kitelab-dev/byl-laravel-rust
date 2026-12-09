@@ -2,8 +2,8 @@
 //! realistic body and records the requests, factories for Byl's JSON, and signed webhooks.
 //!
 //! ```ignore
-//! let app = configure().with_envs(byl_laravel::testing::ENV).create();
-//! let byl = byl_laravel::testing::fake();
+//! let app = configure().with_envs(laravel_byl::testing::ENV).create();
+//! let byl = laravel_byl::testing::fake();
 //!
 //! app.post("/teams/1/checkout").await.assert_redirect();
 //!
@@ -25,7 +25,7 @@ pub const PROJECT_ID: &str = "1";
 pub const WEBHOOK_SECRET: &str = "byl-test-webhook-secret";
 
 /// The environment that turns Byl on in a test application, without retries:
-/// `.with_envs(byl_laravel::testing::ENV)`.
+/// `.with_envs(laravel_byl::testing::ENV)`.
 pub const ENV: [(&str, &str); 4] = [
     ("BYL_TOKEN", TOKEN),
     ("BYL_PROJECT_ID", PROJECT_ID),

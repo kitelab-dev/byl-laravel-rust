@@ -1,4 +1,4 @@
-# byl-laravel
+# laravel-byl
 
 [Byl](https://byl.mn) billing for [Laravel for Rust](https://github.com/laravel/rust-framework): invoices,
 checkouts, customers, subscriptions, payments and the billing portal, signed webhooks as typed events, and a
@@ -28,19 +28,19 @@ package, with the same API and the same defaults.
 
 ```toml
 [dependencies]
-byl-laravel = "0.1"
+laravel-byl = "0.1"
 ```
 
 The crate uses the framework's database layer, built for MySQL by default. With another driver:
 
 ```toml
-byl-laravel = { version = "0.1", default-features = false, features = ["database-postgres"] }
+laravel-byl = { version = "0.1", default-features = false, features = ["database-postgres"] }
 ```
 
 Register the provider in `src/app.rs`:
 
 ```rust,ignore
-use byl_laravel::BylServiceProvider;
+use laravel_byl::BylServiceProvider;
 
 Application::configure()
     .with_providers(|providers| {
@@ -79,7 +79,7 @@ running.
 Take the client from the container, in a handler or anywhere else:
 
 ```rust,ignore
-use byl_laravel::Byl;
+use laravel_byl::Byl;
 
 async fn show(byl: Inject<Byl>) -> laravel::Result<Json<Invoice>> {
     Ok(Json(byl.invoices().find(71).await?))
@@ -191,7 +191,7 @@ Implement `Billable` on the model that pays, and a `BillableResolver` that finds
 `client_reference_id` Byl sends back:
 
 ```rust,ignore
-use byl_laravel::billing::{Billable, BillableKey, BillableResolver, Payer};
+use laravel_byl::billing::{Billable, BillableKey, BillableResolver, Payer};
 
 impl Billable for Team {
     const BILLABLE_TYPE: &'static str = "team";
@@ -251,7 +251,7 @@ Protect routes with the middleware; a payer without a subscription gets a `403`,
 `BYL_SUBSCRIBED_REDIRECT`:
 
 ```rust,ignore
-use byl_laravel::http::subscribed;
+use laravel_byl::http::subscribed;
 
 route.get("/dashboard", dashboard).middleware(subscribed(None));
 route.get("/reports", reports).middleware(subscribed(Some("pro_monthly")));
@@ -342,7 +342,7 @@ HMAC-SHA256 of the body), allows 120 requests a minute and bodies up to 64 KB, a
   `PaymentAwaitingVerification`, `PaymentVerificationDue` or `ProductStockLow`.
 
 ```rust,ignore
-use byl_laravel::events::InvoicePaid;
+use laravel_byl::events::InvoicePaid;
 
 #[listener]
 async fn fulfil(event: Event<InvoicePaid>) -> laravel::Result<()> {
@@ -358,11 +358,11 @@ Byl resends an event that didn't get a `2xx`. Make listeners idempotent, or set
 `BYL_WEBHOOK_PREVENT_DUPLICATES=true` to dispatch each event id once.
 
 To receive webhooks on a route of your own, turn off `BYL_WEBHOOK_ROUTE_ENABLED` and call
-`byl_laravel::webhook::verify(body, signature, secret)` and `WebhookEvent::from_value`.
+`laravel_byl::webhook::verify(body, signature, secret)` and `WebhookEvent::from_value`.
 
 ## Errors
 
-Calls return `byl_laravel::Error`, which converts into `laravel::Error` with `?` (as a `502`, or `503` when Byl
+Calls return `laravel_byl::Error`, which converts into `laravel::Error` with `?` (as a `502`, or `503` when Byl
 isn't configured):
 
 ```rust,ignore
@@ -383,11 +383,11 @@ Enable the `testing` feature in your dev-dependencies:
 
 ```toml
 [dev-dependencies]
-byl-laravel = { version = "0.1", features = ["testing"] }
+laravel-byl = { version = "0.1", features = ["testing"] }
 ```
 
 ```rust,ignore
-use byl_laravel::testing::{self, FakeWebhook, factories};
+use laravel_byl::testing::{self, FakeWebhook, factories};
 
 let app = configure().with_envs(testing::ENV).create();   // a token, project and secret
 let byl = testing::fake();                                // every endpoint answers like Byl

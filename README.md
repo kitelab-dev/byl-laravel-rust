@@ -28,13 +28,13 @@ package, with the same API and the same defaults.
 
 ```toml
 [dependencies]
-laravel-byl = "0.1"
+laravel-byl = "0.2"
 ```
 
 The crate uses the framework's database layer, built for MySQL by default. With another driver:
 
 ```toml
-laravel-byl = { version = "0.1", default-features = false, features = ["database-postgres"] }
+laravel-byl = { version = "0.2", default-features = false, features = ["database-postgres"] }
 ```
 
 Register the provider in `src/app.rs`:
@@ -383,7 +383,7 @@ Enable the `testing` feature in your dev-dependencies:
 
 ```toml
 [dev-dependencies]
-laravel-byl = { version = "0.1", features = ["testing"] }
+laravel-byl = { version = "0.2", features = ["testing"] }
 ```
 
 ```rust,ignore

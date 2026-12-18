@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Requires `laravel-rust` 0.4.
+
 ## 0.1.0
 
 First release, at parity with the PHP package `kitelab-dev/byl-laravel` 0.2.0.

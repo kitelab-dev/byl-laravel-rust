@@ -1,31 +1,125 @@
 name: Release
 
+# RELEASING.md describes the process. crates.io trusts this file name and the crates-io environment, so
+# publishing has to stay here.
 on:
   push:
     tags: ['v*']
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Prepare and check the update on a branch of its own, but leave main, tags, pull requests and crates.io alone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  queue: max
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the update branch
+      pull-requests: read
+    outputs:
+      action: ${{ steps.prepare.outputs.action }}
+      sha: ${{ steps.prepare.outputs.sha }}
+      tag: ${{ steps.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - id: prepare
+        run: python3 .github/scripts/release.py prepare
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          GH_TOKEN: ${{ github.token }}
+
+  check:
+    needs: prepare
+    if: needs.prepare.outputs.sha != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  land:
+    needs: [prepare, check]
+    if: ${{ !inputs.dry_run && (github.ref == 'refs/heads/main' || github.ref_type == 'tag') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # moves main and pushes the tag
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/release.py land
+        env:
+          ACTION: ${{ needs.prepare.outputs.action }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+
   publish:
+    needs: [prepare, land]
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
       contents: read
       id-token: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
       - name: Check the tag matches the version
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
-          test "v${version}" = "${GITHUB_REF_NAME}"
-      - run: cargo test --all-features
+          test "v${version}" = "${TAG}"
+      - name: See whether an earlier run already published it
+        id: index
+        run: |
+          curl -sSf --retry 3 -o "$RUNNER_TEMP/index" https://index.crates.io/la/ra/laravel-byl
+          published=$(jq -s --arg version "${TAG#v}" 'any(.[]; .vers == $version)' "$RUNNER_TEMP/index")
+          echo "published=${published}" | tee -a "$GITHUB_OUTPUT"
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        if: steps.index.outputs.published == 'false'
         id: auth
-      - run: cargo publish
+      # The check job built this commit. Not building it again keeps the dependencies' code away from the token.
+      - run: cargo publish --locked --no-verify
+        if: steps.index.outputs.published == 'false'
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  report:
+    needs: [prepare, check]
+    if: >-
+      failure() && needs.check.result == 'failure' && needs.prepare.outputs.action == 'upgrade'
+      && !inputs.dry_run && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # the failed job's log
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 .github/scripts/release.py report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          TAG: ${{ needs.prepare.outputs.tag }}

@@ -180,8 +180,10 @@ def failure():
     jobs = json.loads(run("gh", "api", f"repos/{repo}/actions/runs/{run_id}/jobs"))["jobs"]
     job = next(job for job in jobs if job["conclusion"] == "failure")
     step = next((step["name"] for step in job["steps"] if step["conclusion"] == "failure"), job["name"])
-    log = run("gh", "api", f"repos/{repo}/actions/jobs/{job['id']}/logs", check=False)
-    log = log.split("##[error]")[0].replace("`", "'")
+    logs = ("gh", "api", f"repos/{repo}/actions/jobs/{job['id']}/logs")
+    # A newer gh prints nothing for a coloured log without the option; an older one doesn't know the option.
+    log = run(*logs, "--allow-escape-sequences", check=False) or run(*logs, check=False)
+    log = log.split("##[error]")[0].rsplit("##[group]")[-1].replace("`", "'")
     lines = [re.sub(r"^\S+Z |\x1b\[[0-9;]*m", "", line) for line in log.splitlines()]
     return step, "\n".join(lines[-60:])[-20000:]
 

@@ -75,6 +75,11 @@ class Decide(unittest.TestCase):
     def test_an_unfinished_release_comes_before_the_next_update(self):
         self.assertEqual(("resume", (0, 4, 0), (0, 8)), self.decide(framework("0.9.0"), "0.4.0", "0.8"))
 
+    def test_an_unfinished_release_is_dropped_when_its_laravel_rust_is_yanked(self):
+        index = framework("0.7.0", "0.8.0", yanked=["0.8.0"])
+        self.assertEqual("none", self.decide(index, "0.4.0", "0.8")[0])
+        self.assertEqual(("upgrade", (0, 5, 0), (0, 9)), self.decide(index + framework("0.9.0"), "0.4.0", "0.8"))
+
     def test_a_version_set_by_hand_waits_for_its_tag(self):
         self.assertEqual("none", self.decide(framework("0.7.0"), "0.3.1")[0])
 
@@ -166,7 +171,7 @@ class Runs(unittest.TestCase):
         return self.job(release.prepare, **options)
 
     def land(self, outputs):
-        self.job(release.land, SHA=outputs["sha"], TAG=outputs["tag"])
+        self.job(release.land, ACTION=outputs["action"], SHA=outputs["sha"], TAG=outputs["tag"])
 
     def report(self, outputs):
         self.job(release.report, SHA=outputs["sha"], TAG=outputs["tag"])
@@ -265,6 +270,19 @@ class Runs(unittest.TestCase):
         self.land(again)
         self.crate = PUBLISHED + crate(v0_4_0="0.8")
         self.assertEqual({}, self.prepare())
+
+    def test_a_fix_pushed_during_the_checks_stops_the_release(self):
+        main = self.remote("refs/heads/main")
+        outputs = self.prepare()
+        os.chdir(self.folder / "person")
+        self.git("fetch", "--quiet")
+        self.git("checkout", "--quiet", release.BRANCH)
+        self.commit("Fix it")
+        self.git("push", "--quiet")
+        with self.assertRaises(SystemExit):
+            self.land(outputs)
+        self.assertEqual(main, self.remote("refs/heads/main"))
+        self.assertEqual("", self.remote("refs/tags/v0.4.0"))
 
     def test_main_moving_during_the_checks_leaves_it_and_the_tag_alone(self):
         outputs = self.prepare()

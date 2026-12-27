@@ -58,17 +58,19 @@ def decide(manifest, framework_index, crate_index):
 
     published = {stable(entry["vers"]): entry for entry in crate_index if stable(entry["vers"])}
     released = requirement([dep["req"] for dep in published[max(published)]["deps"] if dep["name"] == FRAMEWORK])
-    if version not in published and required > released:
+    usable = [stable(entry["vers"]) for entry in framework_index if stable(entry["vers"]) and not entry["yanked"]]
+    # Nobody could install a release whose laravel-rust was yanked in the meantime.
+    installable = required in map(series, usable)
+    if version not in published and required > released and installable:
         return "resume", version, required, f"{dotted(version)} is on main but not on crates.io"
 
-    usable = [stable(entry["vers"]) for entry in framework_index if stable(entry["vers"]) and not entry["yanked"]]
     newest = max(usable, default=(0, 0, 0))
     if series(newest) > required:
         major, minor, _ = max(version, *published)
         bumped = (major + 1, 0, 0) if major else (0, minor + 1, 0)
         return "upgrade", bumped, series(newest), f"{FRAMEWORK} {dotted(newest)} is out"
 
-    return "none", version, required, f"{FRAMEWORK} {dotted(required)} covers the newest release, {dotted(newest)}"
+    return "none", version, required, f"nothing newer than {FRAMEWORK} {dotted(required)}, the newest is {dotted(newest)}"
 
 
 def index(crate):
@@ -165,6 +167,8 @@ def prepare():
 def land():
     """Moves main to the checked commit and tags it, both or neither."""
     sha, tag = os.environ["SHA"], os.environ["TAG"]
+    if os.environ["ACTION"] == "upgrade" and commit_of(f"origin/{BRANCH}") != sha:
+        sys.exit(f"::error::{BRANCH} changed during the checks, so nothing is released.")
     tagged = commit_of(f"refs/tags/{tag}")
     if tagged == sha:
         print(f"{tag} is already there")

@@ -35,7 +35,7 @@ released if they start to pass.
 
 ```sh
 python3 .github/scripts/release.py plan           # what a run would do now
-gh workflow run release.yml -f dry_run=true       # also prepares and checks the update on its branch
+gh workflow run release.yml -f dry_run=true       # also prepares and checks the update, on a -dry-run branch
 python3 -m unittest discover .github/scripts
 ```
 

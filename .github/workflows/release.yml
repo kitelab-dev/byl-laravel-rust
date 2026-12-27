@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Prepare and check the update, but leave main, tags, pull requests and crates.io alone
+        description: Prepare and check the update on a branch of its own, but leave main, tags, pull requests and crates.io alone
         type: boolean
         default: false
 
@@ -41,6 +41,7 @@ jobs:
       - id: prepare
         run: python3 .github/scripts/release.py prepare
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           GH_TOKEN: ${{ github.token }}
 
   check:

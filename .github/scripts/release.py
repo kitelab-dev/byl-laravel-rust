@@ -119,8 +119,9 @@ def pull_requests():
 
 def has_a_persons_work(tip):
     """Whether the branch has commits of a person that no finished pull request has kept."""
-    authors = set(run("git", "log", "--format=%ae", f"origin/main..{tip}").splitlines())
-    if authors <= {BOT_EMAIL}:
+    # The committer counts too: amending the bot's commit keeps the bot as its author.
+    people = set(run("git", "log", "--format=%ae%n%ce", f"origin/main..{tip}").splitlines()) - {BOT_EMAIL}
+    if not people:
         return False
     return not any(pull["state"] != "OPEN" and pull["headRefOid"] == tip for pull in pull_requests())
 
@@ -150,17 +151,22 @@ def prepare():
         return
 
     edit(version, required)
-    # When the new version can't be resolved, the checks fail on it and the pull request shows why.
+    # If this fails, so does CI: on the version itself, or because `cargo publish --dry-run` refuses a Cargo.lock that
+    # the steps before it had to repair.
     subprocess.run(["cargo", "update", "--workspace"], check=False)
     if os.environ["GITHUB_REF"] != "refs/heads/main":
         print("Not on main, so the update stops here:\n" + run("git", "diff"))
         return
     run("git", "-c", f"user.name={BOT}", "-c", f"user.email={BOT_EMAIL}",
         "commit", "--all", "--message", f"Require {FRAMEWORK} {dotted(required)}")
+    branch = BRANCH
+    if os.environ.get("DRY_RUN") == "true":
+        branch += "-dry-run"
+        tip = commit_of(f"origin/{branch}")
     # An unchanged update keeps its commit, so an open pull request isn't pushed to every day.
     same = tip and run("git", "rev-parse", "HEAD^{tree}", "HEAD^") == run("git", "rev-parse", f"{tip}^{{tree}}", f"{tip}^")
     if not same:
-        run("git", "push", f"--force-with-lease=refs/heads/{BRANCH}:{tip}", "origin", f"HEAD:refs/heads/{BRANCH}")
+        run("git", "push", f"--force-with-lease=refs/heads/{branch}:{tip}", "origin", f"HEAD:refs/heads/{branch}")
     output(action=action, sha=tip if same else commit_of("HEAD"), tag=tag)
 
 

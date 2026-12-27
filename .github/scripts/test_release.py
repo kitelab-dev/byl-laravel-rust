@@ -207,6 +207,24 @@ class Runs(unittest.TestCase):
         self.assertEqual({}, self.prepare(ref="refs/heads/feature"))
         self.assertEqual("", self.remote(f"refs/heads/{release.BRANCH}"))
 
+    def test_a_dry_run_has_its_own_branch(self):
+        first = self.prepare()
+        self.framework = framework("0.9.0")
+        dry = self.prepare(DRY_RUN="true")
+        self.assertEqual(first["sha"], self.remote(f"refs/heads/{release.BRANCH}"))
+        self.assertEqual(dry["sha"], self.remote(f"refs/heads/{release.BRANCH}-dry-run"))
+
+    def test_an_amended_update_is_a_persons_work(self):
+        self.prepare()
+        os.chdir(self.folder / "person")
+        self.git("fetch", "--quiet")
+        self.git("checkout", "--quiet", release.BRANCH)
+        self.git("commit", "--quiet", "--amend", "--allow-empty", "--message", "Fixed")
+        fix = self.git("rev-parse", "HEAD")
+        self.git("push", "--quiet", "--force")
+        self.assertEqual({}, self.prepare())
+        self.assertEqual(fix, self.remote(f"refs/heads/{release.BRANCH}"))
+
     def test_failing_checks_use_one_pull_request(self):
         first = self.prepare()
         self.report(first)

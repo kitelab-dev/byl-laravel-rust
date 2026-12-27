@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Requires `laravel-rust` 0.7.
+
 ## 0.2.0
 
 - Requires `laravel-rust` 0.4.

@@ -73,7 +73,7 @@ class Decide(unittest.TestCase):
         self.assertEqual(("resume", (0, 4, 0), (0, 8)), self.decide(framework("0.8.0"), "0.4.0", "0.8"))
 
     def test_an_unfinished_release_comes_before_the_next_update(self):
-        self.assertEqual(("resume", (0, 4, 0), (0, 8)), self.decide(framework("0.9.0"), "0.4.0", "0.8"))
+        self.assertEqual(("resume", (0, 4, 0), (0, 8)), self.decide(framework("0.8.0", "0.9.0"), "0.4.0", "0.8"))
 
     def test_an_unfinished_release_is_dropped_when_its_laravel_rust_is_yanked(self):
         index = framework("0.7.0", "0.8.0", yanked=["0.8.0"])

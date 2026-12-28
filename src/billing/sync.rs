@@ -91,8 +91,9 @@ pub async fn record(
 /// `client_reference_id` names, through the registered [`BillableResolver`](crate::billing::BillableResolver).
 ///
 /// With `cancel_orphans`, an entitled subscription whose payer was deleted is canceled in Byl at
-/// once, so Byl stops reminding them to pay. Cancelling can't be undone: pass it only where the
-/// database is production's, never from a copy of it.
+/// once, so Byl stops reminding them to pay, unless the resolver's
+/// [`cancels`](crate::billing::BillableResolver::cancels) leaves it alone. Cancelling can't be
+/// undone: pass it only where the database is production's, never from a copy of it.
 pub async fn sync(
     remote: &data::Subscription,
     fetched_at: Timestamp,
@@ -113,7 +114,7 @@ pub async fn sync(
 
     match resolver.resolve(reference).await? {
         Payer::Found(key) => record(&key, remote, fetched_at).await,
-        Payer::Deleted if cancel_orphans && remote.is_entitled() => {
+        Payer::Deleted if cancel_orphans && remote.is_entitled() && resolver.cancels(remote) => {
             let Some(byl_id) = remote.id else {
                 return Ok(None);
             };

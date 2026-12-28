@@ -170,6 +170,19 @@ async fn orphans_are_canceled_only_when_asked(_app: Application) -> laravel::Res
 }
 
 #[laravel::test(app = common::create)]
+async fn a_deleted_payers_other_products_are_left_alone(_app: Application) -> laravel::Result<()> {
+    let byl = testing::fake();
+    let another_product = json!({ "id": 11, "price": { "id": 8, "lookup_key": "coaching_monthly" } });
+    let orphan = remote(factories::subscription_of("payer_901", another_product));
+
+    billing::sync(&orphan, laravel::now().timestamp(), true).await?;
+
+    byl.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn the_command_syncs_every_page(app: Application) -> laravel::Result<()> {
     let byl = testing::fake();
     byl.respond_with(
@@ -282,6 +295,23 @@ async fn a_known_customer_is_not_created_again(_app: Application) -> laravel::Re
     byl.assert_not_sent("POST", "customers");
     byl.assert_portal_session_created(|body| body == &json!({ "customer_id": 12 }));
     byl.assert_invoice_created(|body| body == &json!({ "amount": 5000.0, "description": "Setup", "customer_id": 12 }));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_billing_portal_without_a_url_is_an_error(_app: Application) -> laravel::Result<()> {
+    let byl = testing::fake();
+    let account = Account { id: 1 };
+    subscribe(&account, json!({ "id": 4 })).await?;
+
+    for session in [json!({}), json!({ "url": "" })] {
+        byl.respond("POST", "billing-portal/sessions", session);
+
+        let error = account.billing_portal_url().await.expect_err("no URL");
+
+        assert_eq!(error.status(), 502);
+    }
 
     Ok(())
 }

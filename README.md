@@ -306,6 +306,15 @@ schedule.command("byl:sync-subscriptions").daily_at("03:30");
 With `--cancel-orphans` it also cancels, at once and in Byl, the entitled subscriptions of payers the resolver
 reports `Payer::Deleted`. Run it so only against production's database: cancelling can't be undone.
 
+That's every product of the Byl project. When it also sells anything besides this application's plans, say which
+subscriptions are yours in the resolver:
+
+```rust,ignore
+fn cancels(&self, remote: &data::Subscription) -> bool {
+    matches!(remote.lookup_key.as_deref(), Some("starter_monthly" | "pro_monthly"))
+}
+```
+
 `team.sync_byl_subscriptions()` fetches one payer's subscriptions, such as when they return from a checkout.
 
 ## Payments

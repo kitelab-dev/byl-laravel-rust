@@ -9,6 +9,8 @@ use std::sync::Arc;
 use laravel::http::Request;
 use serde::{Deserialize, Serialize};
 
+use crate::data;
+
 mod billable;
 mod builder;
 mod subscription;
@@ -39,8 +41,8 @@ impl BillableKey {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Payer {
     Found(BillableKey),
-    /// One of yours that no longer exists, such as a deleted team. Its subscriptions are canceled
-    /// by a sync that cancels orphans.
+    /// One of yours that no longer exists, such as a deleted team. A sync that cancels orphans
+    /// cancels its subscriptions, those [`BillableResolver::cancels`] allows.
     Deleted,
     /// Not one of yours, such as a customer made by hand in Byl's dashboard: left alone.
     Unknown,
@@ -68,6 +70,15 @@ pub enum Payer {
 pub trait BillableResolver: Send + Sync + 'static {
     /// The payer whose [`byl_client_reference_id`](Billable::byl_client_reference_id) this is.
     async fn resolve(&self, client_reference_id: &str) -> laravel::Result<Payer>;
+
+    /// Whether a sync that cancels orphans may cancel this subscription of a deleted payer. Every one by default:
+    /// when the Byl project also sells anything else, return `true` only for your own prices, since cancelling
+    /// can't be undone.
+    fn cancels(&self, remote: &data::Subscription) -> bool {
+        let _ = remote;
+
+        true
+    }
 
     /// The payer a request acts for, which the [`subscribed`](crate::http::subscribed) middleware
     /// checks. Without one, the middleware refuses.

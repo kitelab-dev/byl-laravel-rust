@@ -6,6 +6,7 @@ use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 use laravel::http::Request;
 use laravel_byl::BylServiceProvider;
 use laravel_byl::billing::{Billable, BillableKey, BillableResolver, Payer};
+use laravel_byl::data;
 use laravel_byl::http::subscribed;
 
 /// A payer of the test application. References are `payer_{id}`; ids from 900 are deleted payers.
@@ -49,6 +50,10 @@ impl BillableResolver for Accounts {
             900.. => Payer::Deleted,
             _ => Payer::Found(BillableKey::new(Account::BILLABLE_TYPE, id)),
         })
+    }
+
+    fn cancels(&self, remote: &data::Subscription) -> bool {
+        remote.lookup_key.as_deref() != Some("coaching_monthly")
     }
 
     async fn for_request(&self, request: &Request) -> laravel::Result<Option<BillableKey>> {

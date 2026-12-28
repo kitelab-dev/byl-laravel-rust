@@ -182,6 +182,33 @@ async fn a_deleted_payers_other_products_are_left_alone(_app: Application) -> la
     Ok(())
 }
 
+#[laravel::test(app = common::create_without_cancels)]
+async fn no_orphan_is_canceled_until_the_resolver_allows_it(app: Application) -> laravel::Result<()> {
+    let byl = testing::fake();
+    byl.respond_with(
+        "GET",
+        "subscriptions",
+        200,
+        json!({
+            "data": [
+                factories::subscription_of("payer_1", json!({ "id": 1 })),
+                factories::subscription_of("payer_901", json!({ "id": 2 })),
+            ],
+            "meta": { "last_page": 1 },
+        }),
+    );
+
+    app.command("byl:sync-subscriptions --cancel-orphans")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Synced 2 subscriptions");
+
+    assert!(Account { id: 1 }.subscribed(None).await?);
+    assert!(byl.recorded(Some("POST"), None).is_empty());
+
+    Ok(())
+}
+
 #[laravel::test(app = common::create)]
 async fn the_command_syncs_every_page(app: Application) -> laravel::Result<()> {
     let byl = testing::fake();

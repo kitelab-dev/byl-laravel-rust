@@ -2,9 +2,11 @@
 
 ## 0.3.1
 
-- `BillableResolver::cancels` says which subscriptions of a deleted payer a sync that cancels orphans may cancel. Define
-  it when the Byl project also sells other products: without it, `byl:sync-subscriptions --cancel-orphans` still cancels
-  all of them.
+- **Changed default:** `byl:sync-subscriptions --cancel-orphans`, `billing::sync_all(true)` and `billing::sync` with
+  `cancel_orphans` no longer cancel a deleted payer's subscriptions unless the application opts in. They used to cancel
+  all of them, other products of the Byl project included. To keep cancelling your own, define the new
+  `BillableResolver::cancels` and return `true` for your prices; the README has an example. A subscription left alone is
+  logged.
 - `Billable::billing_portal_url` fails with a `502` when Byl returns no URL, instead of returning an empty one.
 
 ## 0.3.0

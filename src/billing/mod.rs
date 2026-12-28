@@ -42,7 +42,7 @@ impl BillableKey {
 pub enum Payer {
     Found(BillableKey),
     /// One of yours that no longer exists, such as a deleted team. A sync that cancels orphans
-    /// cancels its subscriptions, those [`BillableResolver::cancels`] allows.
+    /// cancels those of its subscriptions that [`BillableResolver::cancels`] allows: none by default.
     Deleted,
     /// Not one of yours, such as a customer made by hand in Byl's dashboard: left alone.
     Unknown,
@@ -64,6 +64,11 @@ pub enum Payer {
 ///             None => Payer::Deleted,
 ///         })
 ///     }
+///
+///     // Only for a sync that cancels orphans.
+///     fn cancels(&self, remote: &data::Subscription) -> bool {
+///         matches!(remote.lookup_key.as_deref(), Some("starter_monthly" | "pro_monthly"))
+///     }
 /// }
 /// ```
 #[async_trait::async_trait]
@@ -71,13 +76,12 @@ pub trait BillableResolver: Send + Sync + 'static {
     /// The payer whose [`byl_client_reference_id`](Billable::byl_client_reference_id) this is.
     async fn resolve(&self, client_reference_id: &str) -> laravel::Result<Payer>;
 
-    /// Whether a sync that cancels orphans may cancel this subscription of a deleted payer. Every one by default:
-    /// when the Byl project also sells anything else, return `true` only for your own prices, since cancelling
-    /// can't be undone.
+    /// Whether a sync that cancels orphans may cancel this subscription of a deleted payer. None by default, as the
+    /// Byl project may sell other things too and cancelling can't be undone: return `true` for your own prices.
     fn cancels(&self, remote: &data::Subscription) -> bool {
         let _ = remote;
 
-        true
+        false
     }
 
     /// The payer a request acts for, which the [`subscribed`](crate::http::subscribed) middleware

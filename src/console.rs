@@ -8,8 +8,8 @@ use crate::config::BylConfig;
 /// webhooks. Schedule it daily, or call `billing::sync_all` from a task of your own.
 #[command("byl:sync-subscriptions")]
 pub async fn sync_subscriptions(
-    /// Also cancel, in Byl and at once, the entitled subscriptions of deleted payers, those the resolver's
-    /// `cancels` allows. Only against production's database: cancelling can't be undone.
+    /// Also cancel, in Byl and at once, the entitled subscriptions of deleted payers that the resolver's `cancels`
+    /// allows: none by default. Only against production's database: cancelling can't be undone.
     #[arg(long)]
     cancel_orphans: bool,
     config: Section<BylConfig>,

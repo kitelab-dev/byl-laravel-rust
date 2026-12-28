@@ -303,8 +303,20 @@ To catch up on missed webhooks, schedule the command:
 schedule.command("byl:sync-subscriptions").daily_at("03:30");
 ```
 
-With `--cancel-orphans` it also cancels, at once and in Byl, the entitled subscriptions of payers the resolver
-reports `Payer::Deleted`. Run it so only against production's database: cancelling can't be undone.
+With `--cancel-orphans`, or `billing::sync_all(true)`, it also cancels, at once and in Byl, the entitled subscriptions
+of payers the resolver reports `Payer::Deleted`. Run it so only against production's database: cancelling can't be
+undone.
+
+It cancels nothing until the resolver says which subscriptions are this application's, since the Byl project may sell
+other things too. To opt in, define `cancels` in your `BillableResolver`:
+
+```rust,ignore
+fn cancels(&self, remote: &data::Subscription) -> bool {
+    matches!(remote.lookup_key.as_deref(), Some("starter_monthly" | "pro_monthly"))
+}
+```
+
+Return `true` to cancel all of them. Each one left alone is logged.
 
 `team.sync_byl_subscriptions()` fetches one payer's subscriptions, such as when they return from a checkout.
 

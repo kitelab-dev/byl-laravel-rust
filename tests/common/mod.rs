@@ -6,6 +6,7 @@ use laravel::foundation::{ApplicationBuilder, ServiceProvider};
 use laravel::http::Request;
 use laravel_byl::BylServiceProvider;
 use laravel_byl::billing::{Billable, BillableKey, BillableResolver, Payer};
+use laravel_byl::data;
 use laravel_byl::http::subscribed;
 
 /// A payer of the test application. References are `payer_{id}`; ids from 900 are deleted payers.
@@ -51,11 +52,25 @@ impl BillableResolver for Accounts {
         })
     }
 
+    fn cancels(&self, remote: &data::Subscription) -> bool {
+        remote.lookup_key.as_deref() == Some("starter_monthly")
+    }
+
     async fn for_request(&self, request: &Request) -> laravel::Result<Option<BillableKey>> {
         Ok(request
             .header("x-account")
             .and_then(|id| id.parse().ok())
             .map(|id| BillableKey::new(Account::BILLABLE_TYPE, id)))
+    }
+}
+
+/// The payers of [`Accounts`], without saying which subscriptions a sync may cancel.
+struct AccountsWithoutCancels;
+
+#[async_trait::async_trait]
+impl BillableResolver for AccountsWithoutCancels {
+    async fn resolve(&self, client_reference_id: &str) -> laravel::Result<Payer> {
+        Accounts.resolve(client_reference_id).await
     }
 }
 
@@ -82,10 +97,16 @@ pub fn configure() -> ApplicationBuilder {
 
 /// An application without Byl's settings.
 pub fn unconfigured() -> ApplicationBuilder {
+    with_billables(Accounts)
+}
+
+fn with_billables(resolver: impl BillableResolver) -> ApplicationBuilder {
+    let byl = BylServiceProvider::new().billables(resolver);
+
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
-            providers.add(BylServiceProvider::new().billables(Accounts));
+            providers.add(byl);
             providers.add(Pages);
         })
         .with_envs([
@@ -104,6 +125,13 @@ pub fn unconfigured() -> ApplicationBuilder {
 
 pub fn create() -> Application {
     configure().create()
+}
+
+/// An application with Byl configured, whose resolver doesn't define `cancels`.
+pub fn create_without_cancels() -> Application {
+    with_billables(AccountsWithoutCancels)
+        .with_envs(laravel_byl::testing::ENV)
+        .create()
 }
 
 pub fn create_unconfigured() -> Application {

@@ -293,6 +293,12 @@ pub trait Billable: Sync {
     }
 
     fn billing_portal_url(&self) -> impl Future<Output = laravel::Result<String>> + Send {
-        async move { Ok(self.billing_portal_session().await?.url.unwrap_or_default()) }
+        async move {
+            self.billing_portal_session()
+                .await?
+                .url
+                .filter(|url| !url.is_empty())
+                .ok_or_else(|| laravel::abort_with(502, "Byl created the billing portal session without a URL."))
+        }
     }
 }
